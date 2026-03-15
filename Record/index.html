@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro Café Jukebox</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'VT323', monospace;
+      color: #ccffcc;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      image-rendering: pixelated;
+    }
+
+    #bg-video {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      min-width: 100%;
+      min-height: 100%;
+      width: auto;
+      height: auto;
+      transform: translate(-50%, -50%);
+      z-index: -2;
+      object-fit: cover;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .player {
+      /* Position & size matching the image */
+      position: absolute;
+      right: 3%;                  /* moves it to the right side like in the picture */
+      top: 18%;                    /* vertical position — adjust if needed */
+      width: 295px;                /* narrower like the panel in image */
+      height: 500px;               /* taller to match the tall CRT look */
+      background: #141414; /* opacity removed - full opaque dark gray-black */
+      border: 7px solid #1f1f1f;
+      border-radius: 8px;
+      padding: 18px 16px;
+      box-shadow: 
+        0 10px 40px rgb(0, 0, 0),
+        inset 0 0 20px rgb(0, 0, 0),
+        4px 4px 0 #0a0a0a,
+        -4px -4px 0 #000000;
+      transform: 
+        perspective(800px) 
+        rotateY(-6deg)             /* subtle perspective tilt like shelf angle */
+        translateZ(20px);
+      z-index: 1;
+      overflow: hidden;
+      image-rendering: pixelated;
+    }
+
+    .display {
+      
+      color: #00ff41;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 4px inset #002200;
+      box-shadow: inset 0 0 14px #004d1f;
+      text-shadow: 0 0 6px #00ff41;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      image-rendering: pixelated;
+    }
+
+    .controls-top,
+    .controls-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    button {
+      flex: 1;
+      background: #1e1e1e;
+      color: #dddddd;
+      padding: 12px 4px;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: 'VT323', monospace;
+      image-rendering: pixelated;
+
+      border: 4px solid #444444;
+      border-top-color: #777777;
+      border-left-color: #777777;
+      border-bottom-color: #222222;
+      border-right-color: #222222;
+
+      box-shadow: 2px 2px 0 #111111, -2px -2px 0 #555555;
+      transition: all 0.08s linear;
+    }
+
+    button:hover { background: #2a2a2a; }
+
+    button:active {
+      background: #151515;
+      border-top-color: #222222;
+      border-left-color: #222222;
+      border-bottom-color: #777777;
+      border-right-color: #777777;
+      box-shadow: inset 2px 2px 0 #111111;
+      transform: translateY(2px);
+    }
+
+    .btn-stop {
+      background: #8b0000;
+      border-color: #b22222;
+      border-top-color: #ff4040;
+      border-left-color: #ff4040;
+      color: #ffdddd;
+    }
+
+    .btn-stop:hover { background: #a40000; }
+    .btn-stop:active { background: #660000; }
+
+    .volume-section {
+      margin: 12px 0;
+      color: #00ff41;
+      font-size: 13px;
+      text-shadow: 0 0 3px #00ff41;
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: #111;
+      border: 2px inset #2a2a2a;
+      margin-top: 6px;
+      width: 100%;
+      border-radius: 0;
+      outline: none;
+      cursor: pointer;
+      image-rendering: pixelated;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      background: #00ff41;
+      border: 2px solid #004400;
+      cursor: pointer;
+      box-shadow: 0 0 6px #00ff41, inset 0 0 4px #002200;
+      image-rendering: pixelated;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      background: #00ff41;
+      border: 2px solid #004400;
+      cursor: pointer;
+      box-shadow: 0 0 6px #00ff41, inset 0 0 4px #002200;
+      border-radius: 0;
+      image-rendering: pixelated;
+    }
+
+    .volume-fill {
+      height: 4px;
+      background: #00ff41;
+      box-shadow: 0 0 8px #00ff41;
+      margin-top: 2px;
+      transition: width 0.1s ease;
+      image-rendering: pixelated;
+    }
+
+    .playlist-section {
+      margin-top: 12px;
+    }
+
+    .playlist-title {
+      color: #99ffbb;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .playlist {
+      background: #050505;
+      border: 4px inset #1a1a1a;
+      padding: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      image-rendering: pixelated;
+    }
+
+    .song {
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .song:hover,
+    .song.active {
+      background: #001f0f;
+      color: #33ff77;
+      text-shadow: 0 0 5px #00cc44;
+    }
+  </style>
+</head>
+<body>
+
+<video autoplay muted loop playsinline id="bg-video">
+  <source src="background.mp4" type="video/mp4">
+  <!-- Fallback image if video doesn't load -->
+  <img src="back.gif" alt="Pixel café fallback" style="width:100%; height:auto;">
+</video>
+
+<div class="player">
+
+  <div class="display">
+    <span id="songTitle">No song loaded</span>
+    <span id="time">00:00</span>
+  </div>
+
+  <audio id="audio"></audio>
+
+  <div class="controls-top">
+    <button onclick="prevSong()">⏮</button>
+    <button>◄◄</button>
+    <button onclick="playSong()">▶</button>
+    <button onclick="pauseSong()">⏸</button>
+    <button class="btn-stop" onclick="stopSong()">⏹</button>
+    <button onclick="nextSong()">⏭</button>
+  </div>
+
+<div class="volume-section">
+    Volume
+    <input type="range" min="0" max="1" step="0.01" value="0.7" class="volume-slider" id="volumeSlider">
+    <div class="volume-fill" id="volumeFill"></div>
+  </div>
+
+  <div class="playlist-section">
+    <div class="playlist-title">Playlist</div>
+    <div class="playlist" id="playlist"></div>
+  </div>
+
+</div>
+
+<script>
+// Your script (unchanged)
+const songs = [
+  {file: "baliw moment kanta.mp3"},
+  {file: "atlas - holding your hand.mp3"}
+];
+
+const audio = document.getElementById("audio");
+const titleEl = document.getElementById("songTitle");
+const timeEl = document.getElementById("time");
+const playlistEl = document.getElementById("playlist");
+const volumeFill = document.getElementById("volumeFill");
+
+let currentSong = 0;
+
+function getTitle(file) {
+  return file.replace(/\.[^/.]+$/, "").replace(/-/g, " - ");
+}
+
+songs.forEach((song, index) => {
+  const div = document.createElement("div");
+  div.classList.add("song");
+  div.textContent = `${index + 1}. ${getTitle(song.file)}`;
+  div.onclick = () => loadSong(index);
+  playlistEl.appendChild(div);
+});
+
+function loadSong(index) {
+  currentSong = index;
+  audio.src = songs[index].file;
+  titleEl.textContent = getTitle(songs[index].file);
+  audio.play().catch(() => {});
+
+  document.querySelectorAll('.song').forEach((el, i) => {
+    el.classList.toggle('active', i === index);
+  });
+}
+
+function playSong()  { audio.play().catch(() => {}); }
+function pauseSong() { audio.pause(); }
+function stopSong()  { audio.pause(); audio.currentTime = 0; }
+
+function nextSong() {
+  currentSong = (currentSong + 1) % songs.length;
+  loadSong(currentSong);
+}
+
+function prevSong() {
+  currentSong = (currentSong - 1 + songs.length) % songs.length;
+  loadSong(currentSong);
+}
+
+function setVolume(v) {
+  audio.volume = parseFloat(v);
+  volumeFill.style.width = (v * 100) + "%";
+}
+
+const volumeSlider = document.getElementById('volumeSlider');
+volumeSlider.addEventListener('input', (e) => {
+  setVolume(e.target.value);
+});
+
+audio.ontimeupdate = () => {
+  const m = Math.floor(audio.currentTime / 60);
+  const s = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
+  timeEl.textContent = `${m}:${s}`;
+};
+
+setVolume(0.7);
+
+</script>
+
+</body>
+</html>
